@@ -52,7 +52,7 @@ class MainActivity : Activity() {
             hint = "Search or enter address"; setHintTextColor(Color.GRAY); setTextColor(Color.WHITE); textSize = 14f
             singleLine = true; inputType = InputType.TYPE_TEXT_VARIATION_URI; imeOptions = EditorInfo.IME_ACTION_GO
             setBackgroundColor(Color.TRANSPARENT); setPadding(4, 12, 4, 12)
-            setOnEditorActionListener { _, action, _ -> if (action == EditorInfo.IME_ACTION_GO || action == EditorInfo.IME_ACTION_DONE) { loadAddress(text.toString()); true } else false }
+            setOnEditorActionListener { _, action, _ -> if (action == EditorInfo.IME_ACTION_GO || action == EditorInfo.IME_ACTION_DONE) { loadAddress(address.text.toString()); true } else false }
         }
         bar.addView(address, LinearLayout.LayoutParams(0, 52, 1f))
         val go = text("↗", 22f, accent).apply { setPadding(12, 8, 8, 8); setOnClickListener { loadAddress(address.text.toString()) } }
@@ -124,7 +124,13 @@ class MainActivity : Activity() {
     private fun loadAddress(raw: String) {
         val q = raw.trim()
         if (q.isEmpty()) return
-        val target = if (q.contains(" ") || (!q.contains(".") && !q.startsWith("http"))) "https://www.google.com/search?q=" + Uri.encode(q)
+        val engine = prefs.getString("engine", "Google") ?: "Google"
+        val searchBase = when (engine) {
+            "DuckDuckGo" -> "https://duckduckgo.com/?q="
+            "Bing" -> "https://www.bing.com/search?q="
+            else -> "https://www.google.com/search?q="
+        }
+        val target = if (q.contains(" ") || (!q.contains(".") && !q.startsWith("http"))) searchBase + Uri.encode(q)
             else if (q.startsWith("http://") || q.startsWith("https://")) q else "https://$q"
         current()?.loadUrl(target)
         address.clearFocus()
@@ -132,7 +138,7 @@ class MainActivity : Activity() {
 
     private fun showHome() {
         address.setText("")
-        current()?.loadUrl("https://www.google.com")
+        current()?.loadUrl(when (prefs.getString("engine", "Google")) { "DuckDuckGo" -> "https://duckduckgo.com"; "Bing" -> "https://www.bing.com"; else -> "https://www.google.com" })
     }
 
     private fun showTabs() {
